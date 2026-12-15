@@ -221,26 +221,36 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .cal-grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:920px){.cal-grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;align-items:start}}
 .cal-card{padding:14px}
-.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:8px;flex-wrap:wrap}
 .cal-head strong{font-size:15px;font-weight:800;letter-spacing:-.02em}
+.cal-quick{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 9px}
+.qchip{border:1px solid var(--line);background:var(--surface);color:var(--ink-2);font-size:11.5px;font-weight:800;padding:5px 10px;border-radius:99px;line-height:1.1;white-space:nowrap;transition:background .14s,color .14s,border-color .14s}
+.qchip:hover{background:var(--green-50);color:var(--green)}
+.qchip[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
 .cal-nav{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);font-size:17px;line-height:1}
 .cal-nav:hover{background:var(--green-50);color:var(--green)}
-.week,.days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.week,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
 .week{font-size:10.5px;color:var(--faint);font-weight:700;margin-bottom:4px}
 .week span:first-child{color:#c08878}
 .week span:last-child{color:#7d97ad}
-.days{gap:3px}
-.day{position:relative;border:0;background:none;border-radius:10px;min-height:50px;padding:6px 2px 4px;font-size:12.5px;font-weight:650;color:var(--ink-2);display:grid;justify-items:center;align-content:start;gap:3px;transition:background .14s,color .14s}
+.days{gap:3px;align-items:stretch}
+.day{position:relative;border:1px solid transparent;background:none;border-radius:10px;min-height:64px;padding:4px 3px 5px;font-size:12px;font-weight:650;color:var(--ink-2);display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0;overflow:hidden;text-align:center;transition:background .14s,border-color .14s}
 .day:hover{background:var(--bg-soft)}
-.day.sun{color:#b3746a}
-.day.sat{color:#6d87a0}
-.day.today{box-shadow:inset 0 0 0 1.4px #a8c7b7;font-weight:850;color:var(--green)}
-.day.selected{background:var(--green);color:#fff;box-shadow:none}
-.day.selected .dot{background:#ffffffc4!important}
+.day.sun .dnum{color:#b3746a}
+.day.sat .dnum{color:#6d87a0}
+.dnum{font-size:12px;font-weight:750;line-height:1.15;font-variant-numeric:tabular-nums;flex:none}
+.day.today{border-color:#a8c7b7;background:var(--green-50)}
+.day.today .dnum{color:var(--green);font-weight:850}
+.day.selected{background:var(--green-100);border-color:var(--green-2);box-shadow:inset 0 0 0 1px var(--green-2)}
+.dpills{display:flex;flex-direction:column;gap:1.5px;min-width:0;overflow:hidden}
+.dpill{display:block;font-size:9.5px;font-weight:700;line-height:1.35;padding:0 3px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%;text-align:left}
+.dpill.done{text-decoration:line-through;opacity:.55}
+.dmore{font-size:9px;font-weight:800;color:var(--muted);line-height:1.3;padding-left:2px;text-align:left}
+@media(max-width:400px){.day{min-height:56px;padding:3px 2px 4px}.dpill{font-size:9px;padding:0 2px}}
 .dots{display:flex;gap:2.5px;justify-content:center;height:5px}
 .dot{width:5px;height:5px;border-radius:50%;background:#8fc2a9}
 .dot.unfinished{background:#e0a86b}
-.day.overdue-badge::after{content:'';position:absolute;top:5px;right:5px;width:4px;height:4px;border-radius:50%;background:#c9705f}
+.day.overdue-badge::after{content:'';position:absolute;top:4px;right:4px;width:4px;height:4px;border-radius:50%;background:#c9705f}
 .cal-foot{display:flex;justify-content:space-between;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
 .cal-foot b{color:var(--ink-2);font-weight:800}
 .day-panel .section-head{margin-top:0}
@@ -543,6 +553,7 @@ body.locked .bottom-nav,body.locked #modalRoot,body.locked .toast-root{display:n
           <strong id="monthTitle"></strong>
           <button class="cal-nav" id="nextMonth" type="button" aria-label="다음 달">›</button>
         </div>
+        <div class="cal-quick" id="calQuick" role="group" aria-label="빠른 월 이동"></div>
         <div class="week"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
         <div class="days" id="days"></div>
         <div class="cal-foot"><span id="monthSummary"></span><span class="thin">완료 <b id="monthDone">0</b> / 전체 <b id="monthTotal">0</b></span></div>
@@ -707,6 +718,20 @@ const REMOVED_CATS=new Set(['주택·잔금','입주·잔금']);
 const STATUSES=['준비 중','견적 비교','계약 완료','구매 완료','배송 예정','배송 완료','완료'];
 const STATUS_CLS={'준비 중':'ready','견적 비교':'quote','계약 완료':'contract','구매 완료':'buy','배송 예정':'ship','배송 완료':'delivering','완료':'done'};
 const PIE_COLORS=['#397c69','#edb45d','#769cb9','#ad8bc3','#e28e8b','#73b7ae','#d3a368','#81935b','#ca8ab0','#818e9e'];
+const CAL_PALETTE={
+  '분양대금 납부':['#eaedf5','#40567f'],
+  '대출·이자':['#fbeceb','#a2453a'],
+  '취득세·등기':['#fbeef4','#8f4a6b'],
+  '관리비·공과금':['#eceff1','#556b75'],
+  '이사·청소':['#fdf0e1','#99611f'],
+  '가전':['#e6f0f7','#2f628a'],
+  '가구·조명':['#e7f1ec','#2f5b4e'],
+  '인테리어·시공':['#efeef8','#55508f'],
+  '생활용품':['#eff3e8','#5c7238'],
+  '행정·공과금':['#edf1ee','#4a6155'],
+  '기타':['#f1f2f0','#6b7871']
+};
+const CAL_MAX_PILLS=3;
 const ICON={
   search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.4 4.4"/></svg>',
   house:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5v-6h5v6"/></svg>',
@@ -1012,25 +1037,44 @@ function toggleDone(id,checked){
 }
 
 /* ================= calendar ================= */
+const calPillStyle=cat=>{const c=CAL_PALETTE[cat]||CAL_PALETTE['기타'];return `background:${c[0]};color:${c[1]}`};
+function itemsByDate(){
+  const byDate={};
+  for(const x of data.items){if(x.date)(byDate[x.date]||(byDate[x.date]=[])).push(x)}
+  return byDate;
+}
+function pickDayForMonth(y,m,byDate){
+  const pref=`${y}-${String(m+1).padStart(2,'0')}`;
+  const days=Object.keys(byDate).filter(d=>d.startsWith(pref)).sort();
+  return days.length?days[0]:`${pref}-01`;
+}
+function goMonth(y,m){
+  month=new Date(y,m,1);
+  const pref=`${y}-${String(m+1).padStart(2,'0')}`;
+  if(!selected||!selected.startsWith(pref))selected=pickDayForMonth(y,m,itemsByDate());
+  renderCalendar();
+}
 function renderCalendar(){
   const y=month.getFullYear(),m=month.getMonth();
   const first=new Date(y,m,1).getDay(),last=new Date(y,m+1,0).getDate();
   $('monthTitle').textContent=`${y}년 ${m+1}월`;
-  const byDate={};
-  for(const x of data.items){if(x.date)(byDate[x.date]||(byDate[x.date]=[])).push(x)}
+  const byDate=itemsByDate();
   const t=today();
+  $('calQuick').innerHTML=[[2026,11],[2027,0],[2027,1]]
+    .map(([qy,qm])=>`<button class="qchip" type="button" data-ym="${qy}-${qm+1}" aria-pressed="${y===qy&&m===qm}">${String(qy).slice(2)}.${qm+1}월</button>`).join('');
   let h='';
   for(let i=0;i<first;i++)h+='<div></div>';
   let monthTotal=0,monthDone=0;
   for(let i=1;i<=last;i++){
     const date=`${y}-${String(m+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
-    const entries=byDate[date]||[];
+    const entries=(byDate[date]||[]).slice().sort((a,b)=>Number(a.done)-Number(b.done));
     monthTotal+=entries.length;monthDone+=entries.filter(x=>x.done).length;
     const dow=new Date(y,m,i).getDay();
-    const hasOpen=entries.some(x=>!x.done);
     const overdue=entries.some(x=>!x.done&&date<t);
-    const dots=entries.slice(0,3).map(x=>`<span class="dot ${x.done?'':'unfinished'}"></span>`).join('');
-    h+=`<button class="day ${dow===0?'sun':dow===6?'sat':''} ${date===selected?'selected':''} ${date===t?'today':''} ${overdue?'overdue-badge':''}" type="button" data-date="${date}" aria-label="${i}일, 일정 ${entries.length}개" aria-pressed="${date===selected}">${i}<div class="dots">${dots}</div></button>`;
+    const shown=entries.slice(0,CAL_MAX_PILLS);
+    const extra=entries.length-shown.length;
+    const pills=shown.map(x=>`<span class="dpill ${x.done?'done':''}" style="${calPillStyle(x.category)}">${escapeHTML(x.title)}</span>`).join('');
+    h+=`<button class="day ${dow===0?'sun':dow===6?'sat':''} ${date===selected?'selected':''} ${date===t?'today':''} ${overdue?'overdue-badge':''}" type="button" data-date="${date}" aria-label="${m+1}월 ${i}일, 일정 ${entries.length}개" aria-pressed="${date===selected}"><span class="dnum">${i}</span><span class="dpills">${pills}${extra>0?`<span class="dmore">+${extra}</span>`:''}</span></button>`;
   }
   $('days').innerHTML=h;
   $('monthSummary').innerHTML=`이번 달 일정 <b>${monthTotal}</b>건${monthTotal-monthDone?` · 남은 <b>${monthTotal-monthDone}</b>건`:''}`;
@@ -1572,9 +1616,14 @@ $('ledgerSearch').addEventListener('input',e=>{
 });
 
 // calendar nav
-$('prevMonth').onclick=()=>{month=new Date(month.getFullYear(),month.getMonth()-1,1);renderCalendar()};
-$('nextMonth').onclick=()=>{month=new Date(month.getFullYear(),month.getMonth()+1,1);renderCalendar()};
+$('prevMonth').onclick=()=>goMonth(month.getFullYear(),month.getMonth()-1);
+$('nextMonth').onclick=()=>goMonth(month.getFullYear(),month.getMonth()+1);
 $('todayBtn').onclick=()=>{selected=today();month=new Date(today()+'T12:00:00');renderCalendar()};
+$('calQuick').addEventListener('click',e=>{
+  const b=e.target.closest('[data-ym]');if(!b)return;
+  const [qy,qm]=b.dataset.ym.split('-').map(Number);
+  goMonth(qy,qm-1);
+});
 $('days').addEventListener('click',e=>{
   const b=e.target.closest('[data-date]');if(!b)return;
   selected=b.dataset.date;renderCalendar();
